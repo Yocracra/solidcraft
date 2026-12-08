@@ -11641,7 +11641,22 @@ mod tests {
                 h.call("ui.scroll", json!({"x":body.center().x,"y":body.center().y,"delta":-100}));
                 h.frames(4);
             }
-            assert!(seen.iter().all(|seen| *seen), "{width}×{height}: both cadmpeg labels were shown: {seen:?}");
+            let near: Vec<_> = h
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    egui::Shape::Text(t) if t.galley.text().contains("cadmpeg") || t.galley.text().contains("CADMPEG") => {
+                        Some((t.galley.text().to_owned(), t.galley.elided, t.galley.rect.translate(t.pos.to_vec2()), s.clip_rect))
+                    }
+                    _ => None,
+                })
+                .collect();
+            assert!(
+                seen.iter().all(|seen| *seen),
+                "{width}×{height}: both cadmpeg labels were shown: {seen:?}; body {:?}; drawn: {near:?}; section {}",
+                crate::scenario::rect_of("dialog:page_body"),
+                h.app.prefs_window.shell.section
+            );
         }
     }
 
