@@ -6595,6 +6595,41 @@ mod tests {
         }
     }
 
+    /// The note under "Encryption" on the Security page wraps onto more lines, at 720p and in a
+    /// small window: it used to run past the page's right edge, cut off partway through a word
+    /// (#29070).
+    #[test]
+    fn the_security_pages_encryption_note_wraps_inside_the_page() {
+        let note = solidcraft_ui_text::tr_by_id("prefs.security.encryption_note");
+        for (width, height) in [(1280, 720), (800, 600)] {
+            let mut h = crate::scenario::Harness::new();
+            h.app.home.open = false;
+            h.call("ui.resize", json!({"width":width,"height":height}));
+            open_at(&mut h.app, PAGE_SECURITY);
+            h.frames(6);
+            let mut seen = false;
+            for _ in 0..40 {
+                let body = crate::scenario::rect_of("dialog:page_body").expect("preference body");
+                for shape in &h.shapes {
+                    let egui::Shape::Text(text) = &shape.shape else { continue };
+                    let rect = text.galley.rect.translate(text.pos.to_vec2());
+                    if text.galley.text() != note || !body.intersects(rect) {
+                        continue;
+                    }
+                    seen = true;
+                    assert!(!text.galley.elided, "{width}×{height}: the note ends in an ellipsis");
+                    assert!(rect.right() <= body.right() + 1.0, "{width}×{height}: the note reaches {} past the page's {}", rect.right(), body.right());
+                }
+                if seen {
+                    break;
+                }
+                h.call("ui.scroll", json!({"x":body.center().x,"y":body.center().y,"delta":-100}));
+                h.frames(4);
+            }
+            assert!(seen, "{width}×{height}: the encryption note was shown");
+        }
+    }
+
     /// The calibration window keeps its texts and sliders inside itself at the widths it can be
     /// given, for both kinds of device (the notice card is clamped to the free width by construction).
     #[test]

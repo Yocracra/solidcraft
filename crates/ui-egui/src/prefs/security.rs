@@ -56,7 +56,8 @@ pub(super) fn show(app: &mut SolveApp, ui: &mut egui::Ui) {
                                     ui_kit::settings_inline_note(ui, tr!(app, "prefs.security.gpg_missing"));
                                 }
                                 Err(SigningKeysError::Message(error)) => {
-                                    ui_kit::settings_inline_note(ui, &error);
+                                    // Wrapped: GnuPG's message can be any length.
+                                    ui.horizontal_wrapped(|ui| ui_kit::settings_inline_note(ui, &error));
                                 }
                             }
                             if ui_kit::button(ui, tr!(app, "prefs.security.refresh_keys"), ui_kit::Button::Normal).clicked() {
@@ -81,7 +82,8 @@ pub(super) fn show(app: &mut SolveApp, ui: &mut egui::Ui) {
             setting::report_on_github(app, ui);
         });
         ui_kit::settings_section(ui, "encryption", tr!(app, "prefs.security.encryption"), |ui| {
-            ui_kit::settings_inline_note(ui, tr!(app, "prefs.security.encryption_note"));
+            // Wrapped: the note is longer than the page is wide (#29070).
+            ui.horizontal_wrapped(|ui| ui_kit::settings_inline_note(ui, tr!(app, "prefs.security.encryption_note")));
         });
     });
 }
