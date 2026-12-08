@@ -11610,6 +11610,41 @@ mod tests {
         }
     }
 
+    /// A long setting label on the General page wraps onto more lines, at 720p and in a small
+    /// window: the "Import with cadmpeg" setting's label used to end in "..." (#29066).
+    #[test]
+    fn general_long_setting_labels_wrap_instead_of_ending_in_an_ellipsis() {
+        let labels = [solidcraft_ui_text::tr_by_id("settings.cadmpeg_import"), solidcraft_ui_text::tr_by_id("settings.cadmpeg_export")];
+        for (width, height) in [(1280, 720), (800, 600)] {
+            let mut h = crate::scenario::Harness::new();
+            h.app.home.open = false;
+            h.call("ui.resize", json!({"width":width,"height":height}));
+            open_at(&mut h.app, PAGE_GENERAL);
+            h.frames(6);
+            let mut seen = [false; 2];
+            for _ in 0..40 {
+                let body = crate::scenario::rect_of("dialog:page_body").expect("preference body");
+                for shape in &h.shapes {
+                    let egui::Shape::Text(text) = &shape.shape else { continue };
+                    let Some(at) = labels.iter().position(|label| text.galley.text() == *label) else { continue };
+                    let rect = text.galley.rect.translate(text.pos.to_vec2());
+                    if !body.intersects(rect) {
+                        continue;
+                    }
+                    seen[at] = true;
+                    assert!(!text.galley.elided, "{width}×{height}: {:?} ends in an ellipsis", labels[at]);
+                    assert!(rect.right() <= body.right() + 1.0, "{width}×{height}: {:?} reaches {} past the page's {}", labels[at], rect.right(), body.right());
+                }
+                if seen.iter().all(|seen| *seen) {
+                    break;
+                }
+                h.call("ui.scroll", json!({"x":body.center().x,"y":body.center().y,"delta":-100}));
+                h.frames(4);
+            }
+            assert!(seen.iter().all(|seen| *seen), "{width}×{height}: both cadmpeg labels were shown: {seen:?}");
+        }
+    }
+
     #[test]
     fn general_autosave_rows_apply_cancel_and_defaults_keep_the_effective_interval() {
         use std::time::Duration;
