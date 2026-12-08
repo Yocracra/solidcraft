@@ -11614,49 +11614,29 @@ mod tests {
     /// window: the "Import with cadmpeg" setting's label used to end in "..." (#29066).
     #[test]
     fn general_long_setting_labels_wrap_instead_of_ending_in_an_ellipsis() {
-        let labels = [solidcraft_ui_text::tr_by_id("settings.cadmpeg_import"), solidcraft_ui_text::tr_by_id("settings.cadmpeg_export")];
+        let settings = [("prefs:cadmpeg_import", "settings.cadmpeg_import"), ("prefs:cadmpeg_export", "settings.cadmpeg_export")];
         for (width, height) in [(1280, 720), (800, 600)] {
             let mut h = crate::scenario::Harness::new();
             h.app.home.open = false;
             h.call("ui.resize", json!({"width":width,"height":height}));
             open_at(&mut h.app, PAGE_GENERAL);
             h.frames(6);
-            let mut seen = [false; 2];
-            for _ in 0..40 {
+            for (handle, id) in settings {
+                reveal_preference(&mut h, handle);
+                let label = solidcraft_ui_text::tr_by_id(id);
                 let body = crate::scenario::rect_of("dialog:page_body").expect("preference body");
-                for shape in &h.shapes {
-                    let egui::Shape::Text(text) = &shape.shape else { continue };
-                    let Some(at) = labels.iter().position(|label| text.galley.text() == *label) else { continue };
-                    let rect = text.galley.rect.translate(text.pos.to_vec2());
-                    if !body.intersects(rect) {
-                        continue;
-                    }
-                    seen[at] = true;
-                    assert!(!text.galley.elided, "{width}×{height}: {:?} ends in an ellipsis", labels[at]);
-                    assert!(rect.right() <= body.right() + 1.0, "{width}×{height}: {:?} reaches {} past the page's {}", labels[at], rect.right(), body.right());
-                }
-                if seen.iter().all(|seen| *seen) {
-                    break;
-                }
-                h.call("ui.scroll", json!({"x":body.center().x,"y":body.center().y,"delta":-100}));
-                h.frames(4);
+                let text = h
+                    .shapes
+                    .iter()
+                    .find_map(|shape| match &shape.shape {
+                        egui::Shape::Text(text) if text.galley.text() == label => Some(text.clone()),
+                        _ => None,
+                    })
+                    .unwrap_or_else(|| panic!("{width}×{height}: {label:?} is drawn"));
+                let rect = text.galley.rect.translate(text.pos.to_vec2());
+                assert!(!text.galley.elided, "{width}×{height}: {label:?} ends in an ellipsis");
+                assert!(rect.right() <= body.right() + 1.0, "{width}×{height}: {label:?} reaches {} past the page's {}", rect.right(), body.right());
             }
-            let near: Vec<_> = h
-                .shapes
-                .iter()
-                .filter_map(|s| match &s.shape {
-                    egui::Shape::Text(t) if t.galley.text().contains("cadmpeg") || t.galley.text().contains("CADMPEG") => {
-                        Some((t.galley.text().to_owned(), t.galley.elided, t.galley.rect.translate(t.pos.to_vec2()), s.clip_rect))
-                    }
-                    _ => None,
-                })
-                .collect();
-            assert!(
-                seen.iter().all(|seen| *seen),
-                "{width}×{height}: both cadmpeg labels were shown: {seen:?}; body {:?}; drawn: {near:?}; section {}",
-                crate::scenario::rect_of("dialog:page_body"),
-                h.app.prefs_window.shell.section
-            );
         }
     }
 
