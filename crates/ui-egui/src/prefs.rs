@@ -6600,13 +6600,14 @@ mod tests {
     /// (#29070).
     #[test]
     fn the_security_pages_encryption_note_wraps_inside_the_page() {
-        let note = solidcraft_ui_text::tr_by_id("prefs.security.encryption_note");
         for (width, height) in [(1280, 720), (800, 600)] {
             let mut h = crate::scenario::Harness::new();
             h.app.home.open = false;
             h.call("ui.resize", json!({"width":width,"height":height}));
             open_at(&mut h.app, PAGE_SECURITY);
             h.frames(6);
+            // Looked up after the harness has set the app's language.
+            let note = solidcraft_ui_text::tr_by_id("prefs.security.encryption_note");
             let mut seen = false;
             for _ in 0..40 {
                 let body = crate::scenario::rect_of("dialog:page_body").expect("preference body");
