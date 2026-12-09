@@ -6619,7 +6619,12 @@ mod tests {
                     }
                     seen = true;
                     assert!(!text.galley.elided, "{width}×{height}: the note ends in an ellipsis");
-                    assert!(rect.right() <= body.right() + 1.0, "{width}×{height}: the note reaches {} past the page's {}", rect.right(), body.right());
+                    assert!(
+                        rect.right() <= body.right() + 1.0,
+                        "{width}×{height}: the note reaches {} past the page's {}",
+                        rect.right(),
+                        body.right()
+                    );
                 }
                 if seen {
                     break;
