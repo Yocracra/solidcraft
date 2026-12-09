@@ -3,6 +3,8 @@ use super::*;
 
 pub(super) fn show(app: &mut SolveApp, ui: &mut egui::Ui) {
     ui_kit::settings_page(ui, |ui| {
+        // Long setting labels wrap instead of ending in "..." (#29066); form rows still truncate.
+        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
         let t = Tokens::get();
         let labels = t.space_24 * 6.0 + t.space_6;
         ui_kit::settings_heading_with_tag(ui, tr!(app, "prefs.general"), tr!(app, "prefs.general_note"), Some(crate::settings_profiles::tag));
